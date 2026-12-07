@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { GameRoom, IGameRoom, Game, GameMode } from '../models';
+import { abandonMatches } from './match.service';
 import { AppError, conflict, forbidden, notFound } from '../utils/errors';
 import { generateRoomCode } from '../utils/roomCode';
 
@@ -73,6 +74,7 @@ export async function listMyRooms(userId: string) {
 export async function leaveRoom(code: string, userId: string) {
   const room = await getRoomForMember(code, userId);
   await Game.updateMany({ roomId: room._id, status: 'ACTIVE' }, { $set: { status: 'ABANDONED', completedAt: new Date() } });
+  await abandonMatches(room._id);
   if (String(room.hostId) === userId) {
     await GameRoom.updateOne({ _id: room._id }, { $set: { status: 'COMPLETED', rematchVotes: [], updatedAt: new Date() } });
   } else {

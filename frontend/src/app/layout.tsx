@@ -6,8 +6,8 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Ladder of Love – a word game for two",
-  description: "Change one letter at a time to climb from one word to another — together or head-to-head, live from anywhere.",
+  title: "Closer – games for two, wherever you are",
+  description: "Live two-player games for long-distance couples and friends: word ladders and a how-well-do-you-know-me quiz.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fb7185" };
 

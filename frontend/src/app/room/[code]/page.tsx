@@ -8,6 +8,7 @@ import type { Session } from '@/lib/types';
 import { useRoom } from '@/lib/useRoom';
 import { Lobby } from '@/components/Lobby';
 import { GameBoard } from '@/components/GameBoard';
+import { KnowMeBoard } from '@/components/games/KnowMeBoard';
 import { ResultOverlay } from '@/components/ResultOverlay';
 import { StatsPanel } from '@/components/StatsPanel';
 import { LoveNotes } from '@/components/LoveNotes';
@@ -47,7 +48,7 @@ export default function RoomPage() {
   }
 
   const me = state.you;
-  const { room: r, game } = state;
+  const { room: r, game, match } = state;
   const players = [r.host, ...(r.guest ? [r.guest] : [])];
   const partner = players.find((p) => p.id !== me) ?? null;
   const meUser = players.find((p) => p.id === me)!;
@@ -56,8 +57,10 @@ export default function RoomPage() {
   const finished = !!game && game.status !== 'ACTIVE';
   const showResult = finished && dismissedGame !== game!.id;
 
+  const showMatch = !!match && !!partner && (match.status === 'ACTIVE' || dismissedGame !== match.id);
+
   async function leave() {
-    if (!confirm(active ? 'Leave the room? Your current game will end.' : 'Leave this room?')) return;
+    if (!confirm(active || match?.status === 'ACTIVE' ? 'Leave the room? Your current game will end.' : 'Leave this room?')) return;
     await room.leave();
     router.push('/');
   }
@@ -74,7 +77,7 @@ export default function RoomPage() {
       )}
 
       <header className="mb-5 flex items-center justify-between gap-3">
-        <button onClick={() => router.push('/')} className="inline-flex items-center gap-2 font-bold" aria-label="Home"><span className="text-rose-500">♥</span> Ladder of Love</button>
+        <button onClick={() => router.push('/')} className="inline-flex items-center gap-2 font-bold" aria-label="Home"><span className="text-rose-500">♥</span> Closer</button>
         <div className="flex items-center gap-2">
           <button onClick={copyCode} className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-1.5 font-mono text-sm font-bold tracking-widest" title="Copy invite link" aria-label={`Room code ${r.code}, copy invite link`}>
             {r.code} {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} className="text-muted" />}
@@ -85,14 +88,21 @@ export default function RoomPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
         <main>
-          {active && game && partner ? (
+          {showMatch && match && partner ? (
+            <KnowMeBoard
+              key={match.id} match={match} me={me} partner={partner} partnerOnline={!!presence[partner.id]}
+              onChoose={(round, choice) => room.matchAction(match.id, { round, choice })}
+              onPlayAgain={(pack) => room.startMatch('KNOW_ME', { pack })}
+              onClose={() => setDismissedGame(match.id)}
+            />
+          ) : active && game && partner ? (
             <GameBoard
               key={game.id} game={game} me={me} me_user={meUser} partner={partner}
               partnerOnline={!!presence[partner.id]} partnerTyping={room.partnerTyping}
               onSubmit={room.submitWord} onTyping={room.sendTyping}
             />
           ) : (
-            <Lobby state={state} token={session.token} onStart={room.startGame} onRematch={() => void room.requestRematch()} hasLastGame={finished} />
+            <Lobby state={state} token={session.token} onStart={room.startGame} onStartQuiz={(pack) => room.startMatch('KNOW_ME', { pack })} onRematch={() => void room.requestRematch()} hasLastGame={finished} />
           )}
         </main>
         <aside className="space-y-4">

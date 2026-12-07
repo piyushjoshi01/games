@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Check, Copy, Gamepad2, Heart, Share2, Sparkles, Swords, Users, Plus } from 'lucide-react';
+import { Check, Copy, Gamepad2, Heart, Share2, Sparkles, Swords, Users, Plus, MessageCircleQuestion, ArrowDownUp } from 'lucide-react';
 import type { Challenge, Difficulty, GameMode, RoomState } from '@/lib/types';
 import type { StartOptions } from '@/lib/useRoom';
 import { api } from '@/lib/api';
@@ -20,8 +20,11 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
   );
 }
 
-export function Lobby({ state, token, onStart, onRematch, hasLastGame }: {
-  state: RoomState; token: string; onStart: (o: StartOptions) => Promise<{ ok: boolean; error?: { message: string } }>; onRematch: () => void; hasLastGame: boolean;
+type Result = Promise<{ ok: boolean; error?: { message: string } }>;
+type Picked = 'LADDER' | 'KNOW_ME';
+
+export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGame }: {
+  state: RoomState; token: string; onStart: (o: StartOptions) => Result; onStartQuiz: (pack: 'couple' | 'friends') => Result; onRematch: () => void; hasLastGame: boolean;
 }) {
   const { room, challenges } = state;
   const [mode, setMode] = useState<GameMode>(room.mode);
@@ -30,6 +33,8 @@ export function Lobby({ state, token, onStart, onRematch, hasLastGame }: {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [picked, setPicked] = useState<Picked>(state.match ? 'KNOW_ME' : 'LADDER');
+  const [pack, setPack] = useState<'couple' | 'friends'>(state.match?.data.pack ?? 'couple');
   const link = typeof window !== 'undefined' ? `${window.location.origin}/?join=${room.code}` : '';
 
   async function start(o: StartOptions) {
@@ -38,11 +43,17 @@ export function Lobby({ state, token, onStart, onRematch, hasLastGame }: {
     setBusy(false);
     if (!r.ok) setErr(r.error?.message ?? 'Could not start');
   }
+  async function startQuiz() {
+    setBusy(true); setErr('');
+    const r = await onStartQuiz(pack);
+    setBusy(false);
+    if (!r.ok) setErr(r.error?.message ?? 'Could not start');
+  }
   async function copy() {
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ }
   }
   async function share() {
-    if (navigator.share) { try { await navigator.share({ title: 'Ladder of Love', text: `Join my word game! Room ${room.code}`, url: link }); return; } catch { /* cancelled */ } }
+    if (navigator.share) { try { await navigator.share({ title: 'Closer', text: `Play with me on Closer! Room ${room.code}`, url: link }); return; } catch { /* cancelled */ } }
     void copy();
   }
 
@@ -61,8 +72,39 @@ export function Lobby({ state, token, onStart, onRematch, hasLastGame }: {
     );
   }
 
+  const picker = (
+    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Choose a game">
+      {([['LADDER', 'Word Ladder', 'Climb from word to word', ArrowDownUp], ['KNOW_ME', 'How Well Do You Know Me?', 'Answer and guess', MessageCircleQuestion]] as const).map(([id, title, desc, Icon]) => (
+        <button key={id} role="radio" aria-checked={picked === id} onClick={() => { setPicked(id); setErr(''); }}
+          className={`rounded-2xl border-2 bg-card p-4 text-left shadow-sm transition ${picked === id ? 'border-rose-500' : 'border-line hover:border-rose-300'}`}>
+          <Icon size={20} className="mb-1 text-rose-500" />
+          <span className="block font-semibold leading-tight">{title}</span>
+          <span className="text-xs text-muted">{desc}</span>
+        </button>
+      ))}
+    </div>
+  );
+
+  if (picked === 'KNOW_ME') {
+    return (
+      <div className="space-y-5">
+        {picker}
+        <div className="rounded-3xl border border-line bg-card p-6 text-center shadow-sm">
+          <h2 className="text-xl font-bold">How Well Do You Know Me?</h2>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Six questions. One of you answers about yourself, the other guesses, and you both see the result. Take your time — it can wait until your partner is back.</p>
+          <div className="my-4"><Seg label="Question pack" value={pack} onChange={setPack} options={[{ v: 'couple', label: 'Couple' }, { v: 'friends', label: 'Friends' }]} /></div>
+          <button disabled={busy} onClick={startQuiz} className="inline-flex items-center gap-2 rounded-2xl bg-rose-500 px-8 py-3 text-lg font-bold text-white shadow-lg shadow-rose-500/30 hover:bg-rose-600 disabled:opacity-60">
+            <Gamepad2 /> {busy ? 'Starting…' : 'Start the quiz'}
+          </button>
+          {err && <p className="mt-2 text-sm text-red-600" role="alert">{err}</p>}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
+      {picker}
       <div className="rounded-3xl border border-line bg-card p-6 shadow-sm">
         <div className="mb-5 flex items-center justify-center gap-3">
           <Avatar name={room.host.displayName} avatar={room.host.avatar} size={48} />

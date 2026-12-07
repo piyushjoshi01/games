@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ROOM_CODE_RE } from '../utils/roomCode';
+import { GAME_TYPES } from '../games';
 
 export const AVATARS = ['heart', 'star', 'moon', 'sun', 'flower', 'cat', 'dog', 'coffee', 'rocket', 'cloud'] as const;
 const displayName = z.string().trim().min(1).max(24);
@@ -32,3 +33,7 @@ export const challengeSchema = z.object({
   theme: z.string().max(60).optional(),
 }).strict();
 export const createRoomSocketSchema = createRoomSchema;
+
+// `options` / `action` are validated again by the selected game's own strict schema.
+export const startMatchSchema = z.object({ roomCode, gameType: z.enum(GAME_TYPES), options: z.record(z.string(), z.unknown()).optional() }).strict();
+export const matchActionSchema = z.object({ roomCode, matchId: z.string().regex(/^[a-f\d]{24}$/i), action: z.record(z.string(), z.unknown()) }).strict();

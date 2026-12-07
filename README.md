@@ -1,9 +1,10 @@
-# Ladder of Love
+# Closer
 
-A real-time two-player word-ladder game. Change one letter at a time to climb from a start word to a target word.
+Live two-player games for long-distance couples and friends. In **Word Ladder** you change one letter at a time to climb from a start word to a target word.
 
 * **Together** (`TURN_BASED`) – both players alternate turns on one shared ladder; reaching the target means you both win.
 * **Head to head** (`COMPETITIVE`) – each player races on their own ladder from the same puzzle; first to the target wins. Opponent words stay hidden until the game ends.
+* **How Well Do You Know Me?** – six questions (couple or friends pack); one answers about themselves, the other guesses. Picks stay secret until both have chosen.
 * Love notes, per-couple scoreboard (wins, streaks, best time), custom challenges, rematches.
 
 `frontend/` (Next.js 16, React 19, TypeScript, Tailwind 4, Framer Motion, Lucide) and `backend/` (Node, Express 5, TypeScript, Mongoose, Socket.IO) are independent projects.
@@ -36,7 +37,7 @@ Play with two browser **tabs**: each tab is its own player (the session lives in
 
 ```bash
 cd backend && npm run dev      # terminal 1
-cd backend && npm test         # terminal 2 – 10 end-to-end tests with separate socket clients against real MongoDB
+cd backend && npm test         # terminal 2 – 13 end-to-end tests with separate socket clients against real MongoDB
 ```
 
 Covered: socket auth, input validation/sanitising, every move-validation rule, turn order, completion + stats/streaks, rematch, **concurrent submissions** (8 simultaneous copies of one move → exactly one applied; two racers on the final word → exactly one winner), **reconnection** (state + presence restored), **room isolation** (outsiders can't join/read/act/hear events; seat race with 5 strangers → one winner), custom challenge validation.
@@ -80,6 +81,14 @@ data/           dictionary.txt (30k words, 3–6 letters), common.txt (3k famili
 **Persistence / lifecycle.** Moves are stored on the game; invalid attempts, joins, disconnects and rematches go to an append-only `GameEvent` log (30-day TTL). Indexes include unique `roomCode`, `(roomId, playerId)` stats, history/timestamp indexes, a **partial unique index** that guarantees one ACTIVE game per room, and a **partial TTL index** that deletes rooms nobody ever joined. A sweeper (every 60 s) abandons idle games and closes expired rooms.
 
 **Security.** Helmet, CORS allow-list, JSON body limit, zod validation with `.strict()` schemas on every REST body and socket payload, HTML/control-char stripping for names/notes, HTTP rate limiting (stricter on auth and room joining) plus per-user socket event throttling, JWT (HS256) guest sessions or email+password (bcrypt), non-members get 404 for rooms, secrets only via env.
+
+## Adding a game
+
+1. `backend/src/games/<name>/engine.ts`: implement `GameModule` (`create`, `apply`, `view`, `scores`) as pure rules, plus strict zod schemas for options and actions. Hide secrets in `view`.
+2. Register it in `backend/src/games/index.ts`.
+3. Add its view type in `frontend/src/lib/types.ts`, a screen in `frontend/src/components/games/`, and a picker entry in `Lobby.tsx`.
+
+The shared layer (`match.service.ts`, `MatchSession`) handles membership, one active game per room, atomic updates (version check), reconnection and cleanup. Socket events: `start_match`, `match_action`. The word ladder predates this and keeps its own `Game` model and events.
 
 ## Known limits
 

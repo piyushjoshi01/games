@@ -11,7 +11,7 @@ export const fmtTime = (ms: number | null) => {
 export function StatsPanel({ players, stats, me, presence }: { players: PublicUser[]; stats: PlayerStats[]; me: string; presence: Record<string, boolean> }) {
   return (
     <section className="rounded-2xl border border-line bg-card p-4 shadow-sm">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Our scoreboard</h2>
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Word ladder scores</h2>
       <ul className="space-y-3">
         {players.map((p) => {
           const s = stats.find((x) => x.playerId === p.id);

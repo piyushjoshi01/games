@@ -17,7 +17,7 @@ export function createApp() {
   app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/api/health' }, quietReqLogger: true }));
   app.use(express.json({ limit: '16kb' }));
   app.use('/api', apiLimiter, router);
-  app.get('/', (_req, res) => { res.json({ name: 'ladder-of-love', env: env.NODE_ENV }); });
+  app.get('/', (_req, res) => { res.json({ name: 'closer', env: env.NODE_ENV }); });
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

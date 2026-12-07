@@ -1,4 +1,5 @@
 import { Game, GameRoom } from '../models';
+import { abandonMatches } from './match.service';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 
@@ -21,6 +22,7 @@ export async function sweep(hooks: MaintenanceHooks) {
     const closed = await GameRoom.findOneAndUpdate({ _id: r._id, status: 'ACTIVE', expiresAt: { $lt: now } }, { $set: { status: 'COMPLETED' } });
     if (closed) {
       await Game.updateMany({ roomId: r._id, status: 'ACTIVE' }, { $set: { status: 'ABANDONED', completedAt: now } });
+      await abandonMatches(r._id);
       logger.info({ roomId: String(r._id) }, 'closed expired room');
       hooks.onRoomClosed(String(r._id));
     }

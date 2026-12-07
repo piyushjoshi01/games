@@ -13,6 +13,19 @@ export interface Note { id: string; senderId: string; message: string; createdAt
 export interface Challenge { id: string; createdBy: string; startWord: string; targetWord: string; optimalMoves: number; theme: string; status: string }
 export interface PlayerStats { playerId: string; gamesPlayed: number; gamesWon: number; bestCompletionTime: number | null; currentStreak: number; longestWinningStreak: number }
 
+export interface KnowMeData {
+  pack: 'couple' | 'friends';
+  totalRounds: number;
+  roundIndex: number;
+  revealed: { selfPrompt: string; aboutPrompt: string; options: string[]; subjectId: string; answer: number; guess: number; correct: boolean }[];
+  round: null | { subjectId: string; selfPrompt: string; aboutPrompt: string; options: string[]; myChoice: number | null; partnerHasChosen: boolean };
+}
+/** A pluggable game. Add new `type` / `data` shapes here as games are added. */
+export interface MatchView {
+  id: string; type: 'KNOW_ME'; status: 'ACTIVE' | 'COMPLETED' | 'ABANDONED'; startedAt: string;
+  scores: Record<string, number>; data: KnowMeData;
+}
+
 export interface RoomState {
   you: string;
   room: {
@@ -21,6 +34,7 @@ export interface RoomState {
     host: PublicUser; guest: PublicUser | null; rematchVotes: string[]; expiresAt: string;
   };
   game: GameView | null;
+  match: MatchView | null;
   stats: PlayerStats[];
   notes: Note[];
   challenges: Challenge[];

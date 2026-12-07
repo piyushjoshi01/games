@@ -61,9 +61,9 @@ function Home() {
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center">
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500 text-white shadow-lg shadow-rose-500/30"><Heart fill="currentColor" size={30} /></div>
-        <h1 className="text-4xl font-extrabold tracking-tight">Ladder of Love</h1>
-        <p className="mt-2 text-muted">Change one letter at a time to climb from one word to another — <b>together</b> or <b>head to head</b>, live from anywhere.</p>
-        <p className="mt-3 font-mono text-sm text-muted"><b className="text-foreground">LOVE</b> → LIVE → LIFE → <b className="text-emerald-600">WIFE</b></p>
+        <h1 className="text-4xl font-extrabold tracking-tight">Closer</h1>
+        <p className="mt-2 text-muted">Games that bring you <b>closer</b>, wherever you are. For long-distance couples and friends.</p>
+        <p className="mt-3 text-sm text-muted">Word Ladder · How Well Do You Know Me?</p>
       </motion.div>
 
       <div className="mt-8 space-y-4 rounded-3xl border border-line bg-card p-6 shadow-sm">
@@ -115,6 +115,7 @@ function Home() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-line p-4">
                 <h2 className="mb-2 flex items-center gap-2 font-semibold"><Plus size={16} /> Create a room</h2>
+                <p className="mb-1 text-xs text-muted">Word Ladder mode. Pick any game inside.</p>
                 <div className="mb-3 flex gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/5" role="radiogroup" aria-label="Game mode">
                   {([['TURN_BASED', 'Together', Users], ['COMPETITIVE', 'Race', Swords]] as const).map(([m, l, Icon]) => (
                     <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`flex flex-1 items-center justify-center gap-1 rounded-lg py-1.5 text-sm font-medium ${mode === m ? 'bg-rose-500 text-white' : 'text-muted'}`}><Icon size={14} />{l}</button>
@@ -133,7 +134,7 @@ function Home() {
         )}
         {err && <p className="text-center text-sm text-red-600" role="alert">{err}</p>}
       </div>
-      <p className="mt-6 text-center text-xs text-muted">Every move is checked by the server, so the game is always fair.</p>
+      <p className="mt-6 text-center text-xs text-muted">Every move is checked by the server, so games are always fair.</p>
     </main>
   );
 }

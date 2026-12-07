@@ -10,6 +10,7 @@ import { SlidingWindowLimiter } from '../utils/rateLimiter';
 import { getUser, verifyToken, toPublicUser } from '../services/auth.service';
 import * as rooms from '../services/room.service';
 import * as games from '../services/game.service';
+import * as matches from '../services/match.service';
 import * as notes from '../services/notes.service';
 import { buildRoomState, gameView } from '../services/state.service';
 import { startSweeper } from '../services/maintenance.service';
@@ -21,7 +22,7 @@ const channel = (code: string) => `room:${code}`;
 
 const EVENT_LIMITS: Record<string, [number, number]> = {
   submit_word: [12, 5000], send_love_note: [6, 10000], typing: [30, 5000], create_room: [6, 60000], join_room: [20, 30000],
-  start_game: [6, 10000], request_rematch: [6, 10000], leave_room: [6, 10000],
+  start_game: [6, 10000], start_match: [6, 10000], match_action: [20, 5000], request_rematch: [6, 10000], leave_room: [6, 10000],
 };
 
 export async function initSockets(httpServer: HttpServer) {
@@ -139,6 +140,24 @@ export async function initSockets(httpServer: HttpServer) {
       if (game.gameMode === 'TURN_BASED') io.to(channel(roomCode)).emit('turn_changed', { roomCode, gameId: String(game._id), currentTurn: String(game.currentTurn) });
       await broadcastState(room._id, roomCode);
       return { gameId: String(game._id) };
+    });
+
+    // ---- pluggable games (shared by every game registered in games/) ----
+    on(socket, 'start_match', S.startMatchSchema, async ({ roomCode, gameType, options }) => {
+      const room = await requireMember(socket, roomCode);
+      const match = await matches.startMatch(room, gameType, options);
+      await games.logEvent(room._id, 'MATCH_STARTED', uid, match._id, { gameType });
+      await broadcastState(room._id, roomCode);
+      return { matchId: String(match._id) };
+    });
+
+    on(socket, 'match_action', S.matchActionSchema, async ({ roomCode, matchId, action }) => {
+      const room = await requireMember(socket, roomCode);
+      const match = await matches.applyAction(room, uid, matchId, action);
+      await rooms.touchRoom(room._id);
+      if (match.status === 'COMPLETED') await games.logEvent(room._id, 'MATCH_COMPLETED', uid, match._id, { gameType: match.gameType });
+      await broadcastState(room._id, roomCode);
+      return { completed: match.status === 'COMPLETED' };
     });
 
     on(socket, 'submit_word', S.submitWordSchema, async ({ roomCode, word }) => {

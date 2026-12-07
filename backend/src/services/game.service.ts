@@ -1,7 +1,7 @@
 import { randomInt } from 'crypto';
 import { Types } from 'mongoose';
 import { withTx } from '../config/db';
-import { Game, GameEvent, GameRoom, CustomChallenge, IGame, IGameRoom, GameMode } from '../models';
+import { Game, GameEvent, GameRoom, MatchSession, CustomChallenge, IGame, IGameRoom, GameMode } from '../models';
 import { AppError, badRequest, conflict, forbidden } from '../utils/errors';
 import { generatePuzzle, verifyCustomChallenge, Difficulty } from './puzzle.service';
 import { validateMove, MoveErrorCode } from './wordValidation.service';
@@ -53,6 +53,11 @@ export async function startGame(room: RoomLean, userId: string, opts: StartOptio
 
   try {
     return await withTx(async (session) => {
+      // Room write first: concurrent starts of any game type conflict here and retry.
+      await GameRoom.updateOne({ _id: room._id }, { $set: { updatedAt: new Date() } }, { session });
+      if (await MatchSession.exists({ roomId: room._id, status: 'ACTIVE' }).session(session ?? null)) {
+        throw conflict('GAME_ALREADY_ACTIVE', 'A game is already in progress.');
+      }
       const [game] = await Game.create([{
         roomId: room._id, gameMode: mode, wordLength: puzzle.startWord.length, startWord: puzzle.startWord, targetWord: puzzle.targetWord,
         optimalMoves: puzzle.optimalMoves, challengeId: challenge?._id ?? null, currentTurn: mode === 'TURN_BASED' ? firstTurn : null,

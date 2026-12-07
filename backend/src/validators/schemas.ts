@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ROOM_CODE_RE } from '../utils/roomCode';
 import { GAME_TYPES } from '../games';
+import { ROOM_GAME_TYPES } from '../games/room-games';
 
 export const AVATARS = ['heart', 'star', 'moon', 'sun', 'flower', 'cat', 'dog', 'coffee', 'rocket', 'cloud'] as const;
 const displayName = z.string().trim().min(1).max(24);
@@ -15,6 +16,7 @@ export const registerSchema = z.object({ email: z.email().max(254), password: z.
 export const loginSchema = z.object({ email: z.email().max(254), password: z.string().min(1).max(128) }).strict();
 
 export const createRoomSchema = z.object({
+  gameType: z.enum(ROOM_GAME_TYPES).default('WORD_LADDER'),
   gameMode: gameMode.default('TURN_BASED'), wordLength: wordLength.default(4), difficulty: difficulty.default('medium'),
 }).strict();
 export const codeParams = z.object({ code: roomCode });

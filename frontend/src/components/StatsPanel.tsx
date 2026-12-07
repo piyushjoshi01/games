@@ -8,10 +8,10 @@ export const fmtTime = (ms: number | null) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function StatsPanel({ players, stats, me, presence }: { players: PublicUser[]; stats: PlayerStats[]; me: string; presence: Record<string, boolean> }) {
+export function StatsPanel({ players, stats, me, presence, showLadderStats }: { players: PublicUser[]; stats: PlayerStats[]; me: string; presence: Record<string, boolean>; showLadderStats: boolean }) {
   return (
     <section className="rounded-2xl border border-line bg-card p-4 shadow-sm">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">Word ladder scores</h2>
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">{showLadderStats ? 'Word ladder scores' : 'Players'}</h2>
       <ul className="space-y-3">
         {players.map((p) => {
           const s = stats.find((x) => x.playerId === p.id);
@@ -20,11 +20,11 @@ export function StatsPanel({ players, stats, me, presence }: { players: PublicUs
               <Avatar name={p.displayName} avatar={p.avatar} online={!!presence[p.id]} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{p.displayName}{p.id === me && <span className="ml-1 text-xs font-normal text-muted">(you)</span>}</p>
-                <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+                {showLadderStats && <p className="flex flex-wrap gap-x-3 text-xs text-muted">
                   <span className="inline-flex items-center gap-1"><Trophy size={12} />{s?.gamesWon ?? 0}/{s?.gamesPlayed ?? 0} won</span>
                   <span className="inline-flex items-center gap-1"><Flame size={12} />{s?.currentStreak ?? 0} streak (best {s?.longestWinningStreak ?? 0})</span>
                   <span className="inline-flex items-center gap-1"><Timer size={12} />{fmtTime(s?.bestCompletionTime ?? null)}</span>
-                </p>
+                </p>}
               </div>
             </li>
           );

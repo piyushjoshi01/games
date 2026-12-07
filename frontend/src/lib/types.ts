@@ -1,4 +1,5 @@
 export type GameMode = 'TURN_BASED' | 'COMPETITIVE';
+export type RoomGameType = 'WORD_LADDER' | 'KNOW_ME';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export interface PublicUser { id: string; displayName: string; avatar: string }
 export interface Session { token: string; user: PublicUser }
@@ -29,7 +30,7 @@ export interface MatchView {
 export interface RoomState {
   you: string;
   room: {
-    id: string; code: string; mode: GameMode; status: 'WAITING' | 'ACTIVE' | 'COMPLETED';
+    id: string; code: string; gameType: RoomGameType; mode: GameMode; status: 'WAITING' | 'ACTIVE' | 'COMPLETED';
     settings: { wordLength: number; difficulty: Difficulty };
     host: PublicUser; guest: PublicUser | null; rematchVotes: string[]; expiresAt: string;
   };

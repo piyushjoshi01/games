@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { withTx } from '../config/db';
 import { Game, GameRoom, IGameRoom, IMatchSession, MatchSession } from '../models';
 import { GAMES, GameType } from '../games';
+import { assertRoomGame } from './room.service';
 import { AppError, badRequest, conflict, notFound } from '../utils/errors';
 
 type RoomLean = IGameRoom & { _id: Types.ObjectId };
@@ -15,6 +16,7 @@ const parse = <T>(schema: { safeParse(v: unknown): { success: boolean; data?: un
 
 export async function startMatch(room: RoomLean, gameType: GameType, rawOptions: unknown): Promise<MatchLean> {
   if (!room.guestId || room.status !== 'ACTIVE') throw conflict('WAITING_FOR_PARTNER', 'Wait for your partner to join first.');
+  assertRoomGame(room, gameType);
   const game = GAMES[gameType];
   const state = game.module.create([String(room.hostId), String(room.guestId)], parse(game.options, rawOptions));
   try {

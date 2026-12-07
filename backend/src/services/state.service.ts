@@ -35,7 +35,7 @@ export function gameView(game: GameLean, viewerId: string): GameView {
 export interface RoomState {
   you: string;
   room: {
-    id: string; code: string; mode: string; status: string; settings: IGameRoom['settings'];
+    id: string; code: string; gameType: string; mode: string; status: string; settings: IGameRoom['settings'];
     host: PublicUser; guest: PublicUser | null; rematchVotes: string[]; expiresAt: string;
   };
   game: GameView | null;               // latest word ladder, if it is the most recent game in the room
@@ -67,7 +67,7 @@ export async function buildRoomState(roomId: Types.ObjectId | string, viewerId: 
   return {
     you: viewerId,
     room: {
-      id: String(room._id), code: room.roomCode, mode: room.gameMode, status: room.status, settings: room.settings,
+      id: String(room._id), code: room.roomCode, gameType: room.gameType ?? 'WORD_LADDER', mode: room.gameMode, status: room.status, settings: room.settings,
       host: pub(room.hostId)!, guest: pub(room.guestId), rematchVotes: room.rematchVotes.map(String), expiresAt: room.expiresAt.toISOString(),
     },
     game: ladderIsNewer ? gameView(game, viewerId) : null,

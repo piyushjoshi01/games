@@ -4,6 +4,7 @@ import { withTx } from '../config/db';
 import { Game, GameEvent, GameRoom, MatchSession, CustomChallenge, IGame, IGameRoom, GameMode } from '../models';
 import { AppError, badRequest, conflict, forbidden } from '../utils/errors';
 import { generatePuzzle, verifyCustomChallenge, Difficulty } from './puzzle.service';
+import { assertRoomGame } from './room.service';
 import { validateMove, MoveErrorCode } from './wordValidation.service';
 import { recordResult } from './stats.service';
 import { logger } from '../config/logger';
@@ -30,6 +31,7 @@ export interface StartOptions { gameMode?: GameMode; wordLength?: number; diffic
 
 export async function startGame(room: RoomLean, userId: string, opts: StartOptions = {}): Promise<GameLean> {
   if (!room.guestId || room.status !== 'ACTIVE') throw conflict('WAITING_FOR_PARTNER', 'Wait for your partner to join first.');
+  assertRoomGame(room, 'WORD_LADDER');
   const mode = opts.gameMode ?? room.gameMode;
   const wordLength = opts.wordLength ?? room.settings.wordLength;
   const difficulty = opts.difficulty ?? room.settings.difficulty;

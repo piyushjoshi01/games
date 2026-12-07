@@ -8,6 +8,7 @@ export interface IGameRoom {
   roomCode: string;
   hostId: Types.ObjectId;
   guestId: Types.ObjectId | null;
+  gameType?: string; // which game this room was created for (absent on old rooms = word ladder)
   gameMode: GameMode;
   status: RoomStatus;
   settings: { wordLength: number; difficulty: 'easy' | 'medium' | 'hard' };
@@ -21,6 +22,7 @@ const roomSchema = new Schema<IGameRoom>({
   roomCode: { type: String, required: true, match: /^[A-HJ-NP-Z2-9]{6}$/ },
   hostId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   guestId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+  gameType: { type: String, default: 'WORD_LADDER', maxlength: 30 },
   gameMode: { type: String, enum: ['TURN_BASED', 'COMPETITIVE'], required: true, default: 'TURN_BASED' },
   status: { type: String, enum: ['WAITING', 'ACTIVE', 'COMPLETED'], required: true, default: 'WAITING' },
   settings: {

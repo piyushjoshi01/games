@@ -9,6 +9,8 @@ Live two-player games for long-distance couples and friends. In **Word Ladder** 
 
 `frontend/` (Next.js 16, React 19, TypeScript, Tailwind 4, Framer Motion, Lucide) and `backend/` (Node, Express 5, TypeScript, Mongoose, Socket.IO) are independent projects.
 
+Players choose a game first, then create or join a room. A room plays only the game it was created for (`gameType`).
+
 ## Run locally
 
 Requires Node 20+ and MongoDB. Transactions need a **replica set**: use an Atlas cluster, or the bundled local one.
@@ -86,7 +88,7 @@ data/           dictionary.txt (30k words, 3–6 letters), common.txt (3k famili
 
 1. `backend/src/games/<name>/engine.ts`: implement `GameModule` (`create`, `apply`, `view`, `scores`) as pure rules, plus strict zod schemas for options and actions. Hide secrets in `view`.
 2. Register it in `backend/src/games/index.ts`.
-3. Add its view type in `frontend/src/lib/types.ts`, a screen in `frontend/src/components/games/`, and a picker entry in `Lobby.tsx`.
+3. Add its types in `frontend/src/lib/types.ts`, an entry in `frontend/src/lib/games.ts`, a screen in `frontend/src/components/games/`, and its start options in `Lobby.tsx`.
 
 The shared layer (`match.service.ts`, `MatchSession`) handles membership, one active game per room, atomic updates (version check), reconnection and cleanup. Socket events: `start_match`, `match_action`. The word ladder predates this and keeps its own `Game` model and events.
 

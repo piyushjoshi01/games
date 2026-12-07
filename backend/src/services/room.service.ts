@@ -11,7 +11,7 @@ const hours = (h: number) => h * 60 * 60 * 1000;
 export const isMember = (room: Pick<IGameRoom, 'hostId' | 'guestId'>, userId: string) =>
   String(room.hostId) === userId || (room.guestId !== null && String(room.guestId) === userId);
 
-export async function createRoom(userId: string, opts: { gameMode: GameMode; wordLength: number; difficulty: 'easy' | 'medium' | 'hard' }) {
+export async function createRoom(userId: string, opts: { gameType: string; gameMode: GameMode; wordLength: number; difficulty: 'easy' | 'medium' | 'hard' }) {
   const open = await GameRoom.countDocuments({ hostId: userId, status: 'WAITING' });
   if (open >= 5) throw new AppError(429, 'TOO_MANY_ROOMS', 'You already have several rooms waiting for a partner.');
   for (let i = 0; i < 8; i++) {
@@ -19,6 +19,7 @@ export async function createRoom(userId: string, opts: { gameMode: GameMode; wor
       return await GameRoom.create({
         roomCode: generateRoomCode(),
         hostId: userId,
+        gameType: opts.gameType,
         gameMode: opts.gameMode,
         settings: { wordLength: opts.wordLength, difficulty: opts.difficulty },
         expiresAt: new Date(Date.now() + minutes(env.WAITING_ROOM_TTL_MINUTES)),
@@ -34,6 +35,11 @@ export async function findByCode(code: string) {
   const room = await GameRoom.findOne({ roomCode: code }).lean();
   if (!room) throw notFound('Room not found');
   return room;
+}
+
+/** A room plays only the game it was created for. */
+export function assertRoomGame(room: Pick<IGameRoom, 'gameType'>, gameType: string) {
+  if ((room.gameType ?? 'WORD_LADDER') !== gameType) throw conflict('WRONG_GAME', 'This room was created for a different game.');
 }
 
 /** Room lookup that only succeeds for the two players. Non-members get a 404 so codes can't be probed. */

@@ -106,7 +106,7 @@ export default function RoomPage() {
           )}
         </main>
         <aside className="space-y-4">
-          <StatsPanel players={players} stats={state.stats} me={me} presence={presence} />
+          <StatsPanel showLadderStats={r.gameType === 'WORD_LADDER'} players={players} stats={state.stats} me={me} presence={presence} />
           <LoveNotes notes={state.notes} me={me} partnerName={partner?.displayName ?? ''} disabled={!partner} onSend={room.sendNote} />
         </aside>
       </div>

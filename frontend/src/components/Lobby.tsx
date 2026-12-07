@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { Check, Copy, Gamepad2, Heart, Share2, Sparkles, Swords, Users, Plus, MessageCircleQuestion, ArrowDownUp } from 'lucide-react';
+import { Check, Copy, Gamepad2, Heart, Share2, Sparkles, Swords, Users, Plus } from 'lucide-react';
 import type { Challenge, Difficulty, GameMode, RoomState } from '@/lib/types';
 import type { StartOptions } from '@/lib/useRoom';
 import { api } from '@/lib/api';
 import { Avatar } from './Avatar';
+import { GAME_INFO } from '@/lib/games';
 
 const LENGTHS = [3, 4, 5, 6];
 const DIFFS: Difficulty[] = ['easy', 'medium', 'hard'];
@@ -21,7 +22,6 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
 }
 
 type Result = Promise<{ ok: boolean; error?: { message: string } }>;
-type Picked = 'LADDER' | 'KNOW_ME';
 
 export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGame }: {
   state: RoomState; token: string; onStart: (o: StartOptions) => Result; onStartQuiz: (pack: 'couple' | 'friends') => Result; onRematch: () => void; hasLastGame: boolean;
@@ -33,7 +33,6 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [picked, setPicked] = useState<Picked>(state.match ? 'KNOW_ME' : 'LADDER');
   const [pack, setPack] = useState<'couple' | 'friends'>(state.match?.data.pack ?? 'couple');
   const link = typeof window !== 'undefined' ? `${window.location.origin}/?join=${room.code}` : '';
 
@@ -53,7 +52,7 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
     try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard blocked */ }
   }
   async function share() {
-    if (navigator.share) { try { await navigator.share({ title: 'Closer', text: `Play with me on Closer! Room ${room.code}`, url: link }); return; } catch { /* cancelled */ } }
+    if (navigator.share) { try { await navigator.share({ title: 'Closer', text: `Play ${GAME_INFO[room.gameType].title} with me on Closer! Room ${room.code}`, url: link }); return; } catch { /* cancelled */ } }
     void copy();
   }
 
@@ -61,6 +60,7 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
     return (
       <div className="rounded-3xl border border-line bg-card p-8 text-center shadow-sm">
         <div className="mx-auto mb-4 flex h-14 w-14 animate-pulse items-center justify-center rounded-full bg-rose-100 text-rose-500"><Heart fill="currentColor" /></div>
+        <p className="text-sm font-semibold text-rose-500">{GAME_INFO[room.gameType].title}</p>
         <h2 className="text-xl font-bold">Waiting for your partner…</h2>
         <p className="mt-1 text-sm text-muted">Send them this code or link. They can join from any device, anywhere.</p>
         <p className="my-5 font-mono text-5xl font-extrabold tracking-[0.25em] text-rose-500" aria-label={`Room code ${room.code.split('').join(' ')}`}>{room.code}</p>
@@ -72,23 +72,9 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
     );
   }
 
-  const picker = (
-    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Choose a game">
-      {([['LADDER', 'Word Ladder', 'Climb from word to word', ArrowDownUp], ['KNOW_ME', 'How Well Do You Know Me?', 'Answer and guess', MessageCircleQuestion]] as const).map(([id, title, desc, Icon]) => (
-        <button key={id} role="radio" aria-checked={picked === id} onClick={() => { setPicked(id); setErr(''); }}
-          className={`rounded-2xl border-2 bg-card p-4 text-left shadow-sm transition ${picked === id ? 'border-rose-500' : 'border-line hover:border-rose-300'}`}>
-          <Icon size={20} className="mb-1 text-rose-500" />
-          <span className="block font-semibold leading-tight">{title}</span>
-          <span className="text-xs text-muted">{desc}</span>
-        </button>
-      ))}
-    </div>
-  );
-
-  if (picked === 'KNOW_ME') {
+  if (room.gameType === 'KNOW_ME') {
     return (
       <div className="space-y-5">
-        {picker}
         <div className="rounded-3xl border border-line bg-card p-6 text-center shadow-sm">
           <h2 className="text-xl font-bold">How Well Do You Know Me?</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Six questions. One of you answers about yourself, the other guesses, and you both see the result. Take your time — it can wait until your partner is back.</p>
@@ -104,7 +90,6 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
 
   return (
     <div className="space-y-5">
-      {picker}
       <div className="rounded-3xl border border-line bg-card p-6 shadow-sm">
         <div className="mb-5 flex items-center justify-center gap-3">
           <Avatar name={room.host.displayName} avatar={room.host.avatar} size={48} />

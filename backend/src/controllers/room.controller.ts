@@ -17,7 +17,7 @@ export async function join(req: Request, res: Response) {
 }
 export async function mine(req: Request, res: Response) {
   const list = await rooms.listMyRooms(req.userId);
-  res.json({ rooms: list.map((r) => ({ roomCode: r.roomCode, status: r.status, gameMode: r.gameMode, updatedAt: r.updatedAt })) });
+  res.json({ rooms: list.map((r) => ({ roomCode: r.roomCode, gameType: r.gameType ?? 'WORD_LADDER', status: r.status, gameMode: r.gameMode, updatedAt: r.updatedAt })) });
 }
 export async function get(req: Request, res: Response) {
   const room = await rooms.getRoomForMember(String(req.params.code), req.userId);

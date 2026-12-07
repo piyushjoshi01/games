@@ -19,7 +19,7 @@ const stateOf = async (p: Player, roomCode: string) => (await emit(p, 'join_room
 
 async function pair() {
   const a = await player('Ana'); const b = await player('Ben');
-  const code: string = (await emit(a, 'create_room', {})).data.roomCode;
+  const code: string = (await emit(a, 'create_room', { gameType: 'KNOW_ME' })).data.roomCode;
   assert.ok((await emit(b, 'join_room', { roomCode: code })).ok);
   return { a, b, code };
 }
@@ -31,8 +31,9 @@ test('full quiz: secrets stay hidden, scoring is server side, duplicates rejecte
   const matchId = started.data.matchId;
   const act = (p: Player, round: number, choice: number) => emit(p, 'match_action', { roomCode: code, matchId, action: { round, choice } });
 
-  // a word ladder cannot start while the quiz is running
-  assert.equal((await emit(b, 'start_game', { roomCode: code })).error.code, 'GAME_ALREADY_ACTIVE');
+  // the room was created for the quiz, so a word ladder cannot start in it
+  assert.equal((await emit(b, 'start_game', { roomCode: code })).error.code, 'WRONG_GAME');
+  assert.equal((await stateOf(b, code)).room.gameType, 'KNOW_ME');
 
   for (let i = 0; i < 6; i++) {
     const st = await stateOf(a, code);
@@ -76,9 +77,13 @@ test('simultaneous choices both land; stale rounds, bad input and outsiders are 
   for (const p of [a, b, outsider, other.a, other.b]) p.sock.close();
 });
 
-test('starting a ladder and a quiz at the same instant yields exactly one game', async () => {
+test('both players starting at the same instant yields exactly one game; ladder rooms refuse the quiz', async () => {
   const { a, b, code } = await pair();
-  const rs = await Promise.all([emit(a, 'start_game', { roomCode: code }), emit(b, 'start_match', { roomCode: code, gameType: 'KNOW_ME' })]);
+  const start = (p: Player) => emit(p, 'start_match', { roomCode: code, gameType: 'KNOW_ME' });
+  const rs = await Promise.all([start(a), start(b)]);
   assert.equal(rs.filter((r) => r.ok).length, 1, JSON.stringify(rs));
+  const ladderRoom: string = (await emit(a, 'create_room', {})).data.roomCode;
+  assert.ok((await emit(b, 'join_room', { roomCode: ladderRoom })).ok);
+  assert.equal((await emit(a, 'start_match', { roomCode: ladderRoom, gameType: 'KNOW_ME' })).error.code, 'WRONG_GAME');
   a.sock.close(); b.sock.close();
 });

@@ -66,7 +66,7 @@ function Home() {
   if (!ready) return null;
 
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-5 py-10">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center">
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-500 text-white shadow-lg shadow-rose-500/30"><Heart fill="currentColor" size={30} /></div>
         <h1 className="text-4xl font-extrabold tracking-tight">Closer</h1>
@@ -128,14 +128,16 @@ function Home() {
             {!game ? (
               <div>
                 <h2 className="mb-2 font-semibold">Choose a game</h2>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3 sm:grid-cols-3">
                   {(Object.keys(GAME_INFO) as RoomGameType[]).map((id) => {
-                    const { title, desc, icon: Icon } = GAME_INFO[id];
+                    const { title, desc, icon: Icon, accent } = GAME_INFO[id];
                     return (
-                      <button key={id} onClick={() => { setGame(id); setErr(''); }} className="rounded-2xl border-2 border-line p-4 text-left transition hover:border-rose-400">
-                        <Icon size={22} className="mb-2 text-rose-500" />
-                        <span className="block font-semibold leading-tight">{title}</span>
-                        <span className="text-xs text-muted">{desc}</span>
+                      <button key={id} onClick={() => { setGame(id); setErr(''); }} className="flex items-center gap-3 rounded-2xl border-2 border-line p-4 text-left transition hover:-translate-y-0.5 hover:border-rose-400 sm:flex-col sm:text-center">
+                        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow ${accent}`}><Icon size={24} /></span>
+                        <span>
+                          <span className="block font-semibold leading-tight">{title}</span>
+                          <span className="text-xs text-muted">{desc}</span>
+                        </span>
                       </button>
                     );
                   })}

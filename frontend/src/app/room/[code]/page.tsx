@@ -9,6 +9,8 @@ import { useRoom } from '@/lib/useRoom';
 import { Lobby } from '@/components/Lobby';
 import { GameBoard } from '@/components/GameBoard';
 import { KnowMeBoard } from '@/components/games/KnowMeBoard';
+import { UnoBoard } from '@/components/games/UnoBoard';
+import { GAME_INFO } from '@/lib/games';
 import { ResultOverlay } from '@/components/ResultOverlay';
 import { StatsPanel } from '@/components/StatsPanel';
 import { LoveNotes } from '@/components/LoveNotes';
@@ -78,6 +80,7 @@ export default function RoomPage() {
 
       <header className="mb-5 flex items-center justify-between gap-3">
         <button onClick={() => router.push('/')} className="inline-flex items-center gap-2 font-bold" aria-label="Home"><span className="text-rose-500">♥</span> Closer</button>
+        <span className={`hidden truncate rounded-full bg-gradient-to-r px-3 py-1 text-xs font-semibold text-white sm:inline-block ${GAME_INFO[r.gameType].accent}`}>{GAME_INFO[r.gameType].title}</span>
         <div className="flex items-center gap-2">
           <button onClick={copyCode} className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-3 py-1.5 font-mono text-sm font-bold tracking-widest" title="Copy invite link" aria-label={`Room code ${r.code}, copy invite link`}>
             {r.code} {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} className="text-muted" />}
@@ -88,11 +91,18 @@ export default function RoomPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
         <main>
-          {showMatch && match && partner ? (
+          {showMatch && match?.type === 'KNOW_ME' && partner ? (
             <KnowMeBoard
               key={match.id} match={match} me={me} partner={partner} partnerOnline={!!presence[partner.id]}
               onChoose={(round, choice) => room.matchAction(match.id, { round, choice })}
               onPlayAgain={(pack) => room.startMatch('KNOW_ME', { pack })}
+              onClose={() => setDismissedGame(match.id)}
+            />
+          ) : showMatch && match?.type === 'UNO' && partner ? (
+            <UnoBoard
+              key={match.id} match={match} me={me} partner={partner} partnerOnline={!!presence[partner.id]}
+              onAction={(action) => room.matchAction(match.id, action)}
+              onPlayAgain={() => room.startMatch('UNO', {})}
               onClose={() => setDismissedGame(match.id)}
             />
           ) : active && game && partner ? (
@@ -102,11 +112,11 @@ export default function RoomPage() {
               onSubmit={room.submitWord} onTyping={room.sendTyping}
             />
           ) : (
-            <Lobby state={state} token={session.token} onStart={room.startGame} onStartQuiz={(pack) => room.startMatch('KNOW_ME', { pack })} onRematch={() => void room.requestRematch()} hasLastGame={finished} />
+            <Lobby state={state} token={session.token} onStart={room.startGame} onStartMatch={room.startMatch} onRematch={() => void room.requestRematch()} hasLastGame={finished} />
           )}
         </main>
         <aside className="space-y-4">
-          <StatsPanel showLadderStats={r.gameType === 'WORD_LADDER'} players={players} stats={state.stats} me={me} presence={presence} />
+          <StatsPanel showLadderStats={r.gameType === 'WORD_LADDER'} record={state.record} players={players} stats={state.stats} me={me} presence={presence} />
           <LoveNotes notes={state.notes} me={me} partnerName={partner?.displayName ?? ''} disabled={!partner} onSend={room.sendNote} />
         </aside>
       </div>

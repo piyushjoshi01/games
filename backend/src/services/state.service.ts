@@ -5,7 +5,7 @@ import { getLatestGame } from './game.service';
 import { getRoomStats } from './stats.service';
 import { listNotes } from './notes.service';
 import { listChallenges } from './challenge.service';
-import { getLatestMatch, matchView } from './match.service';
+import { getLatestMatch, matchView, roomRecord } from './match.service';
 
 type GameLean = IGame & { _id: Types.ObjectId };
 
@@ -40,6 +40,7 @@ export interface RoomState {
   };
   game: GameView | null;               // latest word ladder, if it is the most recent game in the room
   match: ReturnType<typeof matchView> | null; // latest pluggable game, if it is the most recent
+  record: Awaited<ReturnType<typeof roomRecord>>; // results of pluggable games in this room
   stats: Array<{ playerId: string; gamesPlayed: number; gamesWon: number; bestCompletionTime: number | null; currentStreak: number; longestWinningStreak: number }>;
   notes: Awaited<ReturnType<typeof listNotes>>;
   challenges: Awaited<ReturnType<typeof listChallenges>>;
@@ -50,10 +51,11 @@ export async function buildRoomState(roomId: Types.ObjectId | string, viewerId: 
   const room = await GameRoom.findById(roomId).lean();
   if (!room) throw new Error('room vanished');
   const ids = [room.hostId, room.guestId].filter(Boolean) as Types.ObjectId[];
-  const [users, game, match, stats, notes, challenges] = await Promise.all([
+  const [users, game, match, record, stats, notes, challenges] = await Promise.all([
     User.find({ _id: { $in: ids } }).lean(),
     getLatestGame(room._id),
     getLatestMatch(room._id),
+    roomRecord(room._id),
     getRoomStats(room._id),
     listNotes(room._id),
     listChallenges(room._id),
@@ -72,6 +74,7 @@ export async function buildRoomState(roomId: Types.ObjectId | string, viewerId: 
     },
     game: ladderIsNewer ? gameView(game, viewerId) : null,
     match: !ladderIsNewer && match ? matchView(match, viewerId) : null,
+    record,
     stats: stats.map((s) => ({
       playerId: String(s.playerId), gamesPlayed: s.gamesPlayed, gamesWon: s.gamesWon, bestCompletionTime: s.bestCompletionTime,
       currentStreak: s.currentStreak, longestWinningStreak: s.longestWinningStreak,

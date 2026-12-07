@@ -5,6 +5,7 @@ Live two-player games for long-distance couples and friends. In **Word Ladder** 
 * **Together** (`TURN_BASED`) – both players alternate turns on one shared ladder; reaching the target means you both win.
 * **Head to head** (`COMPETITIVE`) – each player races on their own ladder from the same puzzle; first to the target wins. Opponent words stay hidden until the game ends.
 * **How Well Do You Know Me?** – six questions (couple or friends pack); one answers about themselves, the other guesses. Picks stay secret until both have chosen.
+* **Uno** – two-player rules: seven cards each; Skip, Reverse, +2 and +4 give another turn; Wild +4 only with no card of the colour in play; forget to call UNO and you can be caught (+2). One round per game. Hands never leave the server except your own.
 * Love notes, per-couple scoreboard (wins, streaks, best time), custom challenges, rematches.
 
 `frontend/` (Next.js 16, React 19, TypeScript, Tailwind 4, Framer Motion, Lucide) and `backend/` (Node, Express 5, TypeScript, Mongoose, Socket.IO) are independent projects.
@@ -39,7 +40,7 @@ Play with two browser **tabs**: each tab is its own player (the session lives in
 
 ```bash
 cd backend && npm run dev      # terminal 1
-cd backend && npm test         # terminal 2 – 13 end-to-end tests with separate socket clients against real MongoDB
+cd backend && npm test         # terminal 2 – end-to-end and rule tests with separate socket clients against real MongoDB
 ```
 
 Covered: socket auth, input validation/sanitising, every move-validation rule, turn order, completion + stats/streaks, rematch, **concurrent submissions** (8 simultaneous copies of one move → exactly one applied; two racers on the final word → exactly one winner), **reconnection** (state + presence restored), **room isolation** (outsiders can't join/read/act/hear events; seat race with 5 strangers → one winner), custom challenge validation.

@@ -1,5 +1,5 @@
 export type GameMode = 'TURN_BASED' | 'COMPETITIVE';
-export type RoomGameType = 'WORD_LADDER' | 'KNOW_ME';
+export type RoomGameType = 'WORD_LADDER' | 'KNOW_ME' | 'UNO';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export interface PublicUser { id: string; displayName: string; avatar: string }
 export interface Session { token: string; user: PublicUser }
@@ -21,11 +21,19 @@ export interface KnowMeData {
   revealed: { selfPrompt: string; aboutPrompt: string; options: string[]; subjectId: string; answer: number; guess: number; correct: boolean }[];
   round: null | { subjectId: string; selfPrompt: string; aboutPrompt: string; options: string[]; myChoice: number | null; partnerHasChosen: boolean };
 }
-/** A pluggable game. Add new `type` / `data` shapes here as games are added. */
-export interface MatchView {
-  id: string; type: 'KNOW_ME'; status: 'ACTIVE' | 'COMPLETED' | 'ABANDONED'; startedAt: string;
-  scores: Record<string, number>; data: KnowMeData;
+export type UnoColor = 'red' | 'yellow' | 'green' | 'blue';
+export interface UnoCardData { id: number; color: UnoColor | 'wild'; value: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4' }
+export interface UnoData {
+  hand: UnoCardData[]; playable: number[]; opponentCount: number; drawPileCount: number; top: UnoCardData; color: UnoColor;
+  turn: string | null; hasDrawn: boolean; canCallUno: boolean; canCatch: boolean; winner: string | null;
+  lastEvent: { by: string; kind: 'start' | 'play' | 'draw' | 'pass' | 'uno' | 'catch'; value?: UnoCardData['value']; drew?: number; calledUno?: boolean };
 }
+
+/** A pluggable game. Add a new member to `MatchView` for each game. */
+interface MatchBase { id: string; status: 'ACTIVE' | 'COMPLETED' | 'ABANDONED'; startedAt: string; scores: Record<string, number> }
+export type KnowMeMatch = MatchBase & { type: 'KNOW_ME'; data: KnowMeData };
+export type UnoMatch = MatchBase & { type: 'UNO'; data: UnoData };
+export type MatchView = KnowMeMatch | UnoMatch;
 
 export interface RoomState {
   you: string;
@@ -36,6 +44,7 @@ export interface RoomState {
   };
   game: GameView | null;
   match: MatchView | null;
+  record: { played: number; wins: Record<string, number> };
   stats: PlayerStats[];
   notes: Note[];
   challenges: Challenge[];

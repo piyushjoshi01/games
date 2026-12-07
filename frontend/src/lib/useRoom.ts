@@ -90,7 +90,7 @@ export function useRoom(code: string, token: string | null) {
     requestRematch: () => call('request_rematch'),
     leave: () => call('leave_room'),
     sendTyping,
-    startMatch: (gameType: 'KNOW_ME', options: object) => call('start_match', { gameType, options }),
+    startMatch: (gameType: 'KNOW_ME' | 'UNO', options: object) => call('start_match', { gameType, options }),
     matchAction: (matchId: string, action: object) => call('match_action', { matchId, action }),
   };
 }

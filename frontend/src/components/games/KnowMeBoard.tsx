@@ -2,12 +2,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Heart, Hourglass, RotateCcw, X } from 'lucide-react';
-import type { KnowMeData, MatchView, PublicUser } from '@/lib/types';
+import type { KnowMeData, KnowMeMatch, PublicUser } from '@/lib/types';
 
 type Result = Promise<{ ok: boolean; error?: { message: string } }>;
 
 export function KnowMeBoard({ match, me, partner, partnerOnline, onChoose, onPlayAgain, onClose }: {
-  match: MatchView; me: string; partner: PublicUser; partnerOnline: boolean;
+  match: KnowMeMatch; me: string; partner: PublicUser; partnerOnline: boolean;
   onChoose: (round: number, choice: number) => Result; onPlayAgain: (pack: KnowMeData['pack']) => Result; onClose: () => void;
 }) {
   const data = match.data;

@@ -23,8 +23,8 @@ function Seg<T extends string | number>({ value, options, onChange, label }: { v
 
 type Result = Promise<{ ok: boolean; error?: { message: string } }>;
 
-export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGame }: {
-  state: RoomState; token: string; onStart: (o: StartOptions) => Result; onStartQuiz: (pack: 'couple' | 'friends') => Result; onRematch: () => void; hasLastGame: boolean;
+export function Lobby({ state, token, onStart, onStartMatch, onRematch, hasLastGame }: {
+  state: RoomState; token: string; onStart: (o: StartOptions) => Result; onStartMatch: (gameType: 'KNOW_ME' | 'UNO', options: object) => Result; onRematch: () => void; hasLastGame: boolean;
 }) {
   const { room, challenges } = state;
   const [mode, setMode] = useState<GameMode>(room.mode);
@@ -33,7 +33,7 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [pack, setPack] = useState<'couple' | 'friends'>(state.match?.data.pack ?? 'couple');
+  const [pack, setPack] = useState<'couple' | 'friends'>(state.match?.type === 'KNOW_ME' ? state.match.data.pack : 'couple');
   const link = typeof window !== 'undefined' ? `${window.location.origin}/?join=${room.code}` : '';
 
   async function start(o: StartOptions) {
@@ -42,9 +42,9 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
     setBusy(false);
     if (!r.ok) setErr(r.error?.message ?? 'Could not start');
   }
-  async function startQuiz() {
+  async function startMatch(gameType: 'KNOW_ME' | 'UNO') {
     setBusy(true); setErr('');
-    const r = await onStartQuiz(pack);
+    const r = await onStartMatch(gameType, gameType === 'KNOW_ME' ? { pack } : {});
     setBusy(false);
     if (!r.ok) setErr(r.error?.message ?? 'Could not start');
   }
@@ -72,18 +72,20 @@ export function Lobby({ state, token, onStart, onStartQuiz, onRematch, hasLastGa
     );
   }
 
-  if (room.gameType === 'KNOW_ME') {
+  if (room.gameType !== 'WORD_LADDER') {
+    const gameType = room.gameType;
+    const info = GAME_INFO[gameType];
+    const Icon = info.icon;
     return (
-      <div className="space-y-5">
-        <div className="rounded-3xl border border-line bg-card p-6 text-center shadow-sm">
-          <h2 className="text-xl font-bold">How Well Do You Know Me?</h2>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-muted">Six questions. One of you answers about yourself, the other guesses, and you both see the result. Take your time — it can wait until your partner is back.</p>
-          <div className="my-4"><Seg label="Question pack" value={pack} onChange={setPack} options={[{ v: 'couple', label: 'Couple' }, { v: 'friends', label: 'Friends' }]} /></div>
-          <button disabled={busy} onClick={startQuiz} className="inline-flex items-center gap-2 rounded-2xl bg-rose-500 px-8 py-3 text-lg font-bold text-white shadow-lg shadow-rose-500/30 hover:bg-rose-600 disabled:opacity-60">
-            <Gamepad2 /> {busy ? 'Starting…' : 'Start the quiz'}
-          </button>
-          {err && <p className="mt-2 text-sm text-red-600" role="alert">{err}</p>}
-        </div>
+      <div className="rounded-3xl border border-line bg-card p-6 text-center shadow-sm">
+        <span className={`mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow ${info.accent}`}><Icon size={28} /></span>
+        <h2 className="text-xl font-bold">{info.title}</h2>
+        <ul className="mx-auto mt-3 max-w-sm space-y-1 text-sm text-muted">{info.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+        {gameType === 'KNOW_ME' && <div className="mt-4"><Seg label="Question pack" value={pack} onChange={setPack} options={[{ v: 'couple', label: 'Couple' }, { v: 'friends', label: 'Friends' }]} /></div>}
+        <button disabled={busy} onClick={() => startMatch(gameType)} className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-rose-500 px-8 py-3 text-lg font-bold text-white shadow-lg shadow-rose-500/30 hover:bg-rose-600 disabled:opacity-60">
+          <Gamepad2 /> {busy ? 'Starting…' : 'Start game'}
+        </button>
+        {err && <p className="mt-2 text-sm text-red-600" role="alert">{err}</p>}
       </div>
     );
   }

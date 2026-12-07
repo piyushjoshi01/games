@@ -57,6 +57,17 @@ export const getLatestMatch = (roomId: Types.ObjectId) => MatchSession.findOne({
 export const abandonMatches = (roomId: Types.ObjectId) =>
   MatchSession.updateMany({ roomId, status: 'ACTIVE' }, { $set: { status: 'ABANDONED', completedAt: new Date() } });
 
+/** Matches won per player in this room, per game (a tie counts for nobody). */
+export async function roomRecord(roomId: Types.ObjectId) {
+  const done = await MatchSession.find({ roomId, status: 'COMPLETED' }).sort({ startedAt: -1 }).limit(200).lean<MatchLean[]>();
+  const wins: Record<string, number> = {};
+  for (const m of done) {
+    const [first, second] = Object.entries(GAMES[m.gameType as GameType].module.scores(m.state)).sort((a, b) => b[1] - a[1]);
+    if (first && (!second || first[1] > second[1])) wins[first[0]] = (wins[first[0]] ?? 0) + 1;
+  }
+  return { played: done.length, wins };
+}
+
 export function matchView(match: MatchLean, viewerId: string) {
   const game = GAMES[match.gameType as GameType];
   return {

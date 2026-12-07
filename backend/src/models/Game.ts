@@ -22,6 +22,7 @@ export interface IProgress {
 export interface IGame {
   _id: Types.ObjectId;
   roomId: Types.ObjectId;
+  players?: Types.ObjectId[];
   gameMode: GameMode;
   wordLength: number;
   startWord: string;
@@ -57,6 +58,7 @@ const progressSchema = new Schema<IProgress>({
 
 const gameSchema = new Schema<IGame>({
   roomId: { type: Schema.Types.ObjectId, ref: 'GameRoom', required: true },
+  players: { type: [Schema.Types.ObjectId], default: [] },
   gameMode: { type: String, enum: ['TURN_BASED', 'COMPETITIVE'], required: true },
   wordLength: { type: Number, required: true },
   startWord: { type: String, required: true },
@@ -78,5 +80,8 @@ gameSchema.index({ roomId: 1, startedAt: -1 });
 gameSchema.index({ roomId: 1 }, { unique: true, partialFilterExpression: { status: 'ACTIVE' }, name: 'one_active_game_per_room' });
 gameSchema.index({ status: 1, lastActivityAt: 1 });
 gameSchema.index({ completedAt: -1 });
+gameSchema.index({ players: 1, completedAt: -1 });
+gameSchema.index({ 'moves.playerId': 1 });
+gameSchema.index({ 'progress.key': 1 });
 
 export const Game = model<IGame>('Game', gameSchema);

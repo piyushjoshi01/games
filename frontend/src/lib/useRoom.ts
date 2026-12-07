@@ -5,7 +5,7 @@ import { API_URL } from './api';
 import type { GameMode, Difficulty, Note, RoomState, PublicUser } from './types';
 
 type Ack<T = unknown> = { ok: true; data: T } | { ok: false; error: { code: string; message: string } };
-export interface Toast { id: number; text: string; tone: 'info' | 'warn' | 'love' }
+export interface Toast { id: number; text: string; tone: 'info' | 'warn' | 'good' }
 export interface StartOptions { gameMode?: GameMode; wordLength?: number; difficulty?: Difficulty; challengeId?: string }
 
 export function useRoom(code: string, token: string | null) {
@@ -15,7 +15,6 @@ export function useRoom(code: string, token: string | null) {
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [invalid, setInvalid] = useState<{ n: number; message: string } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [loveBurst, setLoveBurst] = useState(0);
   const socketRef = useRef<Socket | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingSent = useRef(0);
@@ -44,12 +43,12 @@ export function useRoom(code: string, token: string | null) {
 
     socket.on('game_state_updated', (s: RoomState & { roomCode: string }) => { if (s.roomCode === code) setState(s); });
     socket.on('player_joined', (e: { roomCode: string; player: PublicUser; reconnected: boolean }) => {
-      if (e.roomCode === code) toast(e.reconnected ? `${e.player.displayName} is back` : `${e.player.displayName} joined the room`, 'love');
+      if (e.roomCode === code) toast(e.reconnected ? `${e.player.displayName} is back` : `${e.player.displayName} joined the room`, 'good');
     });
     socket.on('player_disconnected', (e: { roomCode: string; playerId: string; reason: string }) => {
       if (e.roomCode !== code) return;
       setPartnerTyping(false);
-      toast(e.reason === 'left' ? 'Your partner left the room' : 'Your partner lost connection – waiting for them…', 'warn');
+      toast(e.reason === 'left' ? 'Your opponent left the room' : 'Opponent disconnected – waiting for them to return…', 'warn');
     });
     socket.on('opponent_typing', (e: { roomCode: string; typing: boolean }) => {
       if (e.roomCode !== code) return;
@@ -61,7 +60,6 @@ export function useRoom(code: string, token: string | null) {
     socket.on('love_note_received', (e: { roomCode: string; note: Note }) => {
       if (e.roomCode !== code) return;
       setState((s) => (s && !s.notes.some((n) => n.id === e.note.id) ? { ...s, notes: [...s.notes, e.note].slice(-50) } : s));
-      setLoveBurst((n) => n + 1);
     });
     socket.on('game_started', (e: { roomCode: string }) => { if (e.roomCode === code) setPartnerTyping(false); });
 
@@ -83,12 +81,13 @@ export function useRoom(code: string, token: string | null) {
   }, [code]);
 
   return {
-    state, connected, fatal, partnerTyping, invalid, toasts, loveBurst,
+    state, connected, fatal, partnerTyping, invalid, toasts,
     submitWord: (word: string) => call('submit_word', { word }),
     startGame: (o: StartOptions) => call('start_game', o),
     sendNote: (message: string) => call<{ note: Note }>('send_love_note', { message }),
     requestRematch: () => call('request_rematch'),
     leave: () => call('leave_room'),
+    setReady: (ready: boolean) => call('set_ready', { ready }),
     sendTyping,
     startMatch: (gameType: 'KNOW_ME' | 'UNO', options: object) => call('start_match', { gameType, options }),
     matchAction: (matchId: string, action: object) => call('match_action', { matchId, action }),

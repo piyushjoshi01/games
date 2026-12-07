@@ -16,6 +16,7 @@ router.post('/auth/guest', authLimiter, validateBody(guestSchema), authC.guest);
 router.post('/auth/register', authLimiter, validateBody(registerSchema), authC.register);
 router.post('/auth/login', authLimiter, validateBody(loginSchema), authC.login);
 router.get('/auth/me', requireAuth, authC.me);
+router.get('/profile', requireAuth, authC.profile);
 
 router.post('/rooms', requireAuth, validateBody(createRoomSchema), roomC.create);
 router.post('/rooms/join', requireAuth, joinLimiter, validateBody(joinRoomSchema), roomC.join);

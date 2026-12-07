@@ -22,7 +22,7 @@ export async function startMatch(room: RoomLean, gameType: GameType, rawOptions:
   try {
     return await withTx(async (session) => {
       // Writing the room first makes concurrent starts (of any game) conflict and retry, so only one wins.
-      await GameRoom.updateOne({ _id: room._id }, { $set: { rematchVotes: [], updatedAt: new Date() } }, { session });
+      await GameRoom.updateOne({ _id: room._id }, { $set: { rematchVotes: [], ready: [], updatedAt: new Date() } }, { session });
       if (await Game.exists({ roomId: room._id, status: 'ACTIVE' }).session(session ?? null)) throw conflict('GAME_ALREADY_ACTIVE', 'A game is already in progress.');
       const [match] = await MatchSession.create([{ roomId: room._id, gameType, state, startedAt: new Date() }], { session });
       return match.toObject() as MatchLean;
@@ -56,17 +56,6 @@ export const getLatestMatch = (roomId: Types.ObjectId) => MatchSession.findOne({
 
 export const abandonMatches = (roomId: Types.ObjectId) =>
   MatchSession.updateMany({ roomId, status: 'ACTIVE' }, { $set: { status: 'ABANDONED', completedAt: new Date() } });
-
-/** Matches won per player in this room, per game (a tie counts for nobody). */
-export async function roomRecord(roomId: Types.ObjectId) {
-  const done = await MatchSession.find({ roomId, status: 'COMPLETED' }).sort({ startedAt: -1 }).limit(200).lean<MatchLean[]>();
-  const wins: Record<string, number> = {};
-  for (const m of done) {
-    const [first, second] = Object.entries(GAMES[m.gameType as GameType].module.scores(m.state)).sort((a, b) => b[1] - a[1]);
-    if (first && (!second || first[1] > second[1])) wins[first[0]] = (wins[first[0]] ?? 0) + 1;
-  }
-  return { played: done.length, wins };
-}
 
 export function matchView(match: MatchLean, viewerId: string) {
   const game = GAMES[match.gameType as GameType];

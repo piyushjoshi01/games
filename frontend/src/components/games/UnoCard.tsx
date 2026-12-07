@@ -16,7 +16,7 @@ export function cardName(c: UnoCardData) {
 export function UnoCard({ card, size = 'md' }: { card: UnoCardData; size?: 'md' | 'lg' }) {
   const icon = size === 'lg' ? 40 : 28;
   return (
-    <span className={`flex items-center justify-center rounded-xl border-4 border-white shadow-md ${UNO_BG[card.color]} ${size === 'lg' ? 'h-32 w-22' : 'h-22 w-15'}`}>
+    <span className={`flex items-center justify-center rounded-xl border-4 border-white shadow-lg shadow-black/40 ${UNO_BG[card.color]} ${size === 'lg' ? 'h-32 w-22' : 'h-22 w-15'}`}>
       <span className={`flex items-center justify-center rounded-full bg-white font-black text-stone-900 ${size === 'lg' ? 'h-16 w-16 text-3xl' : 'h-10 w-10 text-xl'}`}>
         {card.value === 'skip' ? <Ban size={icon} /> : card.value === 'reverse' ? <Repeat size={icon} /> : label(card.value)}
       </span>
@@ -25,5 +25,5 @@ export function UnoCard({ card, size = 'md' }: { card: UnoCardData; size?: 'md' 
 }
 
 export function CardBack({ small }: { small?: boolean }) {
-  return <span className={`flex items-center justify-center rounded-lg border-2 border-white bg-stone-800 font-black italic text-amber-300 shadow ${small ? 'h-12 w-8 text-[9px]' : 'h-32 w-22 border-4 text-xl'}`}>UNO</span>;
+  return <span className={`flex items-center justify-center rounded-lg border-2 border-white bg-gradient-to-br from-[#1d2740] to-black font-black italic text-gold shadow-lg ${small ? 'h-12 w-8 text-[9px]' : 'h-32 w-22 border-4 text-xl'}`}>UNO</span>;
 }

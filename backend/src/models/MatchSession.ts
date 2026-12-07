@@ -26,4 +26,6 @@ const schema = new Schema<IMatchSession>({
 schema.index({ roomId: 1, startedAt: -1 });
 schema.index({ roomId: 1 }, { unique: true, partialFilterExpression: { status: 'ACTIVE' }, name: 'one_active_match_per_room' });
 
+schema.index({ 'state.players': 1, completedAt: -1 });
+
 export const MatchSession = model<IMatchSession>('MatchSession', schema);

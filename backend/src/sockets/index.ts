@@ -12,7 +12,8 @@ import * as rooms from '../services/room.service';
 import * as games from '../services/game.service';
 import * as matches from '../services/match.service';
 import * as notes from '../services/notes.service';
-import { buildRoomState, gameView } from '../services/state.service';
+import { buildRoomState, gameView, loadRoomData, projectRoomState } from '../services/state.service';
+import type { RoomGameType } from '../games/room-games';
 import { startSweeper } from '../services/maintenance.service';
 import { realtime } from './realtime';
 import * as S from '../validators/schemas';
@@ -22,7 +23,7 @@ const channel = (code: string) => `room:${code}`;
 
 const EVENT_LIMITS: Record<string, [number, number]> = {
   submit_word: [12, 5000], send_love_note: [6, 10000], typing: [30, 5000], create_room: [6, 60000], join_room: [20, 30000],
-  start_game: [6, 10000], start_match: [6, 10000], match_action: [20, 5000], request_rematch: [6, 10000], leave_room: [6, 10000],
+  start_game: [6, 10000], start_match: [6, 10000], match_action: [20, 5000], request_rematch: [6, 10000], set_ready: [20, 10000], leave_room: [6, 10000],
 };
 
 export async function initSockets(httpServer: HttpServer) {
@@ -68,7 +69,8 @@ export async function initSockets(httpServer: HttpServer) {
   async function broadcastState(roomId: Types.ObjectId | string, code: string) {
     const { online } = await usersInRoom(code);
     const presence = Object.fromEntries([...online].map((id) => [id, true]));
-    await emitPerViewer(code, 'game_state_updated', async (uid) => ({ roomCode: code, ...(await buildRoomState(roomId, uid)), presence }));
+    const data = await loadRoomData(roomId); // read once per broadcast, then project per player
+    await emitPerViewer(code, 'game_state_updated', (uid) => ({ roomCode: code, ...projectRoomState(data, uid), presence }));
   }
 
   async function requireMember(socket: Socket, code: string): Promise<RoomLean> {
@@ -190,20 +192,33 @@ export async function initSockets(httpServer: HttpServer) {
       return { note };
     });
 
+    on(socket, 'set_ready', S.readySchema, async ({ roomCode, ready }) => {
+      const room = await requireMember(socket, roomCode);
+      await rooms.setReady(room._id, uid, ready);
+      await broadcastState(room._id, roomCode);
+      return {};
+    });
+
+    // Works for every game: when both players have asked, a new match of the same kind starts.
     on(socket, 'request_rematch', S.roomOnlySchema, async ({ roomCode }) => {
       const room = await requireMember(socket, roomCode);
-      const active = await games.getActiveGame(room._id);
-      if (active) throw new AppError(409, 'GAME_ALREADY_ACTIVE', 'A game is already in progress.');
-      const last = await games.getLatestGame(room._id);
+      const gameType = (room.gameType ?? 'WORD_LADDER') as RoomGameType;
+      const last = gameType === 'WORD_LADDER' ? await games.getLatestGame(room._id) : await matches.getLatestMatch(room._id);
       if (!last) throw new AppError(409, 'NO_PREVIOUS_GAME', 'Play a game first.');
+      if (last.status === 'ACTIVE') throw new AppError(409, 'GAME_ALREADY_ACTIVE', 'A game is already in progress.');
       const updated = await rooms.addRematchVote(room._id, uid);
       const votes = new Set(updated.rematchVotes.map(String));
       await games.logEvent(room._id, 'REMATCH_REQUESTED', uid, last._id);
       if (updated.guestId && votes.has(String(updated.hostId)) && votes.has(String(updated.guestId))) {
         try {
-          const game = await games.startGame(updated as RoomLean, uid, { gameMode: updated.gameMode });
-          await emitPerViewer(roomCode, 'game_started', (viewer) => ({ roomCode, game: gameView(game, viewer), rematch: true }));
-          if (game.gameMode === 'TURN_BASED') io.to(channel(roomCode)).emit('turn_changed', { roomCode, gameId: String(game._id), currentTurn: String(game.currentTurn) });
+          if (gameType === 'WORD_LADDER') {
+            const game = await games.startGame(updated as RoomLean, uid, { gameMode: updated.gameMode });
+            await emitPerViewer(roomCode, 'game_started', (viewer) => ({ roomCode, game: gameView(game, viewer), rematch: true }));
+            if (game.gameMode === 'TURN_BASED') io.to(channel(roomCode)).emit('turn_changed', { roomCode, gameId: String(game._id), currentTurn: String(game.currentTurn) });
+          } else {
+            const options = gameType === 'KNOW_ME' ? { pack: ((last as matches.MatchLean).state as { pack: string }).pack } : {};
+            await matches.startMatch(updated as RoomLean, gameType, options);
+          }
         } catch (e) {
           if (!(e instanceof AppError && e.code === 'GAME_ALREADY_ACTIVE')) throw e; // the other player's request already started it
         }

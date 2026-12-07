@@ -20,6 +20,7 @@ export interface UnoState {
   drawnCardId: number | null; // set after drawing a playable card: play it or pass
   catchable: string | null;   // player holding one card who did not call UNO
   winner: string | null;
+  counts?: Record<string, { played: number; drawn: number }>; // absent on games started before this field
   lastEvent: { by: string; kind: 'start' | 'play' | 'draw' | 'pass' | 'uno' | 'catch'; value?: Value; drew?: number; calledUno?: boolean };
 }
 
@@ -51,8 +52,12 @@ function drawCards(s: UnoState, playerId: string, n: number): Card[] {
     drawn.push(s.drawPile.pop()!);
   }
   s.hands[playerId].push(...drawn);
+  if (s.counts?.[playerId]) s.counts[playerId].drawn += drawn.length;
   return drawn;
 }
+
+/** Standard round scoring: face value, 20 for action cards, 50 for wilds. */
+export const cardPoints = (c: Card) => (c.color === 'wild' ? 50 : /^\d$/.test(c.value) ? Number(c.value) : 20);
 
 export function canPlay(card: Card, s: Pick<UnoState, 'color' | 'discard'>, hand: Card[]): boolean {
   const top = s.discard[s.discard.length - 1];
@@ -83,7 +88,8 @@ export const uno: GameModule<UnoState, z.infer<typeof unoOptions>, z.infer<typeo
     const first = deck.findIndex((c) => c.color !== 'wild' && /^\d$/.test(c.value));
     const [top] = deck.splice(first, 1);
     const turn = players[randomInt(2)];
-    return { players, hands, drawPile: deck, discard: [top], color: top.color as Color, turn, drawnCardId: null, catchable: null, winner: null, lastEvent: { by: turn, kind: 'start' } };
+    const counts = Object.fromEntries(players.map((p) => [p, { played: 0, drawn: 0 }]));
+    return { players, hands, counts, drawPile: deck, discard: [top], color: top.color as Color, turn, drawnCardId: null, catchable: null, winner: null, lastEvent: { by: turn, kind: 'start' } };
   },
 
   apply(state, playerId, action) {
@@ -138,6 +144,7 @@ export const uno: GameModule<UnoState, z.infer<typeof unoOptions>, z.infer<typeo
 
     s.hands[playerId] = hand.filter((c) => c.id !== card.id);
     s.discard.push(card);
+    if (s.counts?.[playerId]) s.counts[playerId].played += 1;
     s.color = card.color === 'wild' ? action.color! : card.color;
     s.drawnCardId = null;
 

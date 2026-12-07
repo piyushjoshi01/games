@@ -97,11 +97,11 @@ export async function leaveRoom(code: string, userId: string) {
   await Game.updateMany({ roomId: room._id, status: 'ACTIVE' }, { $set: { status: 'ABANDONED', completedAt: new Date() } });
   await abandonMatches(room._id);
   if (String(room.hostId) === userId) {
-    await GameRoom.updateOne({ _id: room._id }, { $set: { status: 'COMPLETED', rematchVotes: [], updatedAt: new Date() } });
+    await GameRoom.updateOne({ _id: room._id }, { $set: { status: 'COMPLETED', rematchVotes: [], ready: [], updatedAt: new Date() } });
   } else {
     await GameRoom.updateOne(
       { _id: room._id },
-      { $set: { guestId: null, status: 'WAITING', rematchVotes: [], updatedAt: new Date(), expiresAt: new Date(Date.now() + minutes(env.WAITING_ROOM_TTL_MINUTES)) } },
+      { $set: { guestId: null, status: 'WAITING', rematchVotes: [], ready: [], updatedAt: new Date(), expiresAt: new Date(Date.now() + minutes(env.WAITING_ROOM_TTL_MINUTES)) } },
     );
   }
   return room;
@@ -120,4 +120,9 @@ export async function updateSettings(roomId: Types.ObjectId, userId: string, s: 
   if (!Object.keys(set).length) return;
   const r = await GameRoom.updateOne({ _id: roomId, $or: [{ hostId: userId }, { guestId: userId }] }, { $set: set });
   if (!r.matchedCount) throw forbidden();
+}
+
+/** Lobby ready check. Courtesy state shared by both players; cleared whenever a match starts. */
+export async function setReady(roomId: Types.ObjectId, userId: string, ready: boolean) {
+  await GameRoom.updateOne({ _id: roomId }, ready ? { $addToSet: { ready: userId } } : { $pull: { ready: new Types.ObjectId(userId) } });
 }

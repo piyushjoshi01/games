@@ -61,12 +61,12 @@ export async function startGame(room: RoomLean, userId: string, opts: StartOptio
         throw conflict('GAME_ALREADY_ACTIVE', 'A game is already in progress.');
       }
       const [game] = await Game.create([{
-        roomId: room._id, gameMode: mode, wordLength: puzzle.startWord.length, startWord: puzzle.startWord, targetWord: puzzle.targetWord,
+        roomId: room._id, players: [room.hostId, room.guestId!], gameMode: mode, wordLength: puzzle.startWord.length, startWord: puzzle.startWord, targetWord: puzzle.targetWord,
         optimalMoves: puzzle.optimalMoves, challengeId: challenge?._id ?? null, currentTurn: mode === 'TURN_BASED' ? firstTurn : null,
         progress, moves: [], startedAt: new Date(), lastActivityAt: new Date(),
       }], { session });
       await GameRoom.updateOne({ _id: room._id }, {
-        $set: { gameMode: mode, 'settings.wordLength': puzzle.startWord.length, 'settings.difficulty': difficulty, rematchVotes: [], updatedAt: new Date() },
+        $set: { gameMode: mode, 'settings.wordLength': puzzle.startWord.length, 'settings.difficulty': difficulty, rematchVotes: [], ready: [], updatedAt: new Date() },
       }, { session });
       if (challenge) await CustomChallenge.updateOne({ _id: challenge._id }, { $set: { status: 'PLAYED' } }, { session });
       return game.toObject() as GameLean;

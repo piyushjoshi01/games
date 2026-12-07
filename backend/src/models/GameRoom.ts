@@ -13,6 +13,7 @@ export interface IGameRoom {
   status: RoomStatus;
   settings: { wordLength: number; difficulty: 'easy' | 'medium' | 'hard' };
   rematchVotes: Types.ObjectId[];
+  ready?: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
   expiresAt: Date;
@@ -30,6 +31,7 @@ const roomSchema = new Schema<IGameRoom>({
     difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium' },
   },
   rematchVotes: { type: [Schema.Types.ObjectId], default: [] },
+  ready: { type: [Schema.Types.ObjectId], default: [] },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
   expiresAt: { type: Date, required: true },

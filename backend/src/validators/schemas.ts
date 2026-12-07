@@ -19,6 +19,7 @@ export const createRoomSchema = z.object({
   gameType: z.enum(ROOM_GAME_TYPES).default('WORD_LADDER'),
   gameMode: gameMode.default('TURN_BASED'), wordLength: wordLength.default(4), difficulty: difficulty.default('medium'),
 }).strict();
+export const checkRoomSchema = z.object({ roomCode, gameType: z.enum(ROOM_GAME_TYPES) }).strict();
 export const codeParams = z.object({ code: roomCode });
 export const joinRoomSchema = z.object({ roomCode }).strict();
 

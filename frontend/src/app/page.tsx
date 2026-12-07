@@ -52,10 +52,15 @@ function Home() {
       router.push(`/room/${r.roomCode}`);
     } catch (x) { setErr((x as Error).message); setBusy(false); }
   }
-  function join(e: React.FormEvent) {
+  async function join(e: React.FormEvent) {
     e.preventDefault();
+    if (!session || !game) return;
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setErr('Room codes are 6 letters/numbers.');
-    router.push(`/room/${code}`);
+    setBusy(true); setErr('');
+    try {
+      await api('/rooms/check', { token: session.token, body: { roomCode: code, gameType: game } });
+      router.push(`/room/${code}`);
+    } catch (x) { setErr((x as Error).message); setBusy(false); }
   }
 
   if (!ready) return null;
@@ -158,7 +163,7 @@ function Home() {
                     <h3 className="mb-2 flex items-center gap-2 font-semibold"><LogIn size={16} /> Join your partner</h3>
                     <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="ROOM CODE" aria-label="Room code"
                       className="mb-3 w-full rounded-xl border border-line bg-transparent px-3 py-2 text-center font-mono text-lg font-bold uppercase tracking-[0.3em] outline-none focus:ring-2 focus:ring-rose-400" />
-                    <button className="w-full rounded-xl border-2 border-rose-500 py-2 font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950">Join</button>
+                    <button disabled={busy} className="w-full rounded-xl border-2 border-rose-500 py-2 disabled:opacity-50 font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950">Join</button>
                   </form>
                 </div>
               </>

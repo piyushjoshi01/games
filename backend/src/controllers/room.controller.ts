@@ -15,6 +15,10 @@ export async function join(req: Request, res: Response) {
   if (newlyJoined) realtime.playerJoined(room, req.userId);
   res.json({ roomCode: room.roomCode, state: await buildRoomState(room._id, req.userId) });
 }
+export async function check(req: Request, res: Response) {
+  await rooms.checkJoinable(req.body.roomCode, req.userId, req.body.gameType);
+  res.json({ ok: true });
+}
 export async function mine(req: Request, res: Response) {
   const list = await rooms.listMyRooms(req.userId);
   res.json({ rooms: list.map((r) => ({ roomCode: r.roomCode, gameType: r.gameType ?? 'WORD_LADDER', status: r.status, gameMode: r.gameMode, updatedAt: r.updatedAt })) });

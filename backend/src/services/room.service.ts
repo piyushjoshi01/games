@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { GameRoom, IGameRoom, Game, GameMode } from '../models';
 import { abandonMatches } from './match.service';
+import { ROOM_GAME_TITLES, RoomGameType } from '../games/room-games';
 import { AppError, conflict, forbidden, notFound } from '../utils/errors';
 import { generateRoomCode } from '../utils/roomCode';
 
@@ -40,6 +41,20 @@ export async function findByCode(code: string) {
 /** A room plays only the game it was created for. */
 export function assertRoomGame(room: Pick<IGameRoom, 'gameType'>, gameType: string) {
   if ((room.gameType ?? 'WORD_LADDER') !== gameType) throw conflict('WRONG_GAME', 'This room was created for a different game.');
+}
+
+/**
+ * Pre-join check for a typed code: does it belong to the game the player picked, and can they enter?
+ * Read-only, so a mismatch never takes the guest seat.
+ */
+export async function checkJoinable(code: string, userId: string, gameType: RoomGameType) {
+  const room = await GameRoom.findOne({ roomCode: code }).lean();
+  if (!room || room.status === 'COMPLETED') throw notFound('No open room has that code.');
+  const actual = (room.gameType ?? 'WORD_LADDER') as RoomGameType;
+  if (actual !== gameType) {
+    throw conflict('WRONG_GAME', `That code is for a ${ROOM_GAME_TITLES[actual]} room, so it can’t be used for ${ROOM_GAME_TITLES[gameType]} — use “Change game” to join it.`);
+  }
+  if (!isMember(room, userId) && room.guestId) throw conflict('ROOM_FULL', 'This room already has two players.');
 }
 
 /** Room lookup that only succeeds for the two players. Non-members get a 404 so codes can't be probed. */

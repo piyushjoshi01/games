@@ -87,3 +87,19 @@ test('both players starting at the same instant yields exactly one game; ladder 
   assert.equal((await emit(a, 'start_match', { roomCode: ladderRoom, gameType: 'KNOW_ME' })).error.code, 'WRONG_GAME');
   a.sock.close(); b.sock.close();
 });
+
+test('typing a code under a different game is refused and does not take the seat', async () => {
+  const login = async (displayName: string) => (await (await fetch(`${URL}/api/auth/guest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ displayName }) })).json() as any).token as string;
+  const post = async (token: string, path: string, body: object) => {
+    const r = await fetch(`${URL}/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json() as any };
+  };
+  const host = await login('Host'); const friend = await login('Friend');
+  const { roomCode } = (await post(host, '/rooms', { gameType: 'WORD_LADDER' })).body;
+  const wrong = await post(friend, '/rooms/check', { roomCode, gameType: 'KNOW_ME' });
+  assert.equal(wrong.status, 409);
+  assert.equal(wrong.body.error.code, 'WRONG_GAME');
+  assert.equal((await post(friend, '/rooms/check', { roomCode, gameType: 'WORD_LADDER' })).status, 200);
+  const mine = await (await fetch(`${URL}/api/rooms/mine`, { headers: { authorization: `Bearer ${friend}` } })).json() as any;
+  assert.equal(mine.rooms.length, 0); // checking never joins
+});

@@ -87,6 +87,8 @@ data/           dictionary.txt (30k words, 3–6 letters), common.txt (3k famili
 
 **Results and statistics.** `services/results.service.ts` derives winners, scores, durations, streaks, personal bests and achievements from the persisted `Game` and `MatchSession` documents. Room state carries `result`, `series` and `profiles`; `GET /api/profile` returns the signed-in player's totals, achievements and recent matches. Nothing is counted on the client.
 
+**Search (SEO).** Server-rendered home text, one page per game under `/games/<slug>` (copy in `frontend/src/lib/seo.ts`), `sitemap.xml`, `robots.txt`, share images, and `noindex` on private rooms. Set `NEXT_PUBLIC_SITE_URL` on the frontend host when you connect a domain.
+
 ## Adding a game
 
 1. `backend/src/games/<name>/engine.ts`: implement `GameModule` (`create`, `apply`, `view`, `scores`) as pure rules, plus strict zod schemas for options and actions. Hide secrets in `view`.

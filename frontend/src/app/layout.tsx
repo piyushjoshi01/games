@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   openGraph: { ...OG_BASE, title: "Closer – online games for two", description },
   twitter: { card: "summary_large_image" },
+  // proves ownership to Google Search Console; removing it un-verifies the site
+  verification: { google: "cLt9kqbQxgm3sr1XoNd6xPmGIbs48p8RhopqusutwH0" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b1020" };
 
